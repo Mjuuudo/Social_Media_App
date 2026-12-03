@@ -16,6 +16,11 @@ export default function ProfilePage() {
   const [user,setUser]=useState<User | null>(null);
   const [loading,setLoading]=useState(true);
 
+  // Is this the logged-in user's own profile? Always true for now, because this page
+  // only ever shows /api/auth/me. When other users' profiles exist (e.g. /profile/[username]),
+  // compare the viewed profile's id with the logged-in user's id here.
+  const isMine = true;
+
   useEffect(()=>{
     async function load() {
       try{
@@ -42,17 +47,21 @@ export default function ProfilePage() {
 
     }
     load();
-  },[router])
+  }, [router])
 
-  // "About" rows built from the real user; fields the user hasn't filled in are skipped.
-  const about = [
-    user?.location && { icon: "pin", text: `Lives in ${user.location}` },
-    user?.job_title && { icon: "briefcase", text: user.job_title },
-    user?.created_at && {
+  // "About" rows built from the real user. A field the user hasn't filled in
+  // has text = null and is shown as "... not shared" in grey.
+  const about: { icon: "pin" | "briefcase" | "calendar"; text: string | null; missing: string }[] = [
+    { icon: "pin", text: user?.location ? `Lives in ${user.location}` : null, missing: "Location not shared" },
+    { icon: "briefcase", text: user?.job_title ?? null, missing: "Job title not shared" },
+    {
       icon: "calendar",
-      text: `Joined ${new Date(user.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`,
+      text: user?.created_at
+        ? `Joined ${new Date(user.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}`
+        : null,
+      missing: "Join date not shared",
     },
-  ].filter(Boolean) as { icon: "pin" | "briefcase" | "calendar"; text: string }[];
+  ];
 
 
 
@@ -75,6 +84,7 @@ export default function ProfilePage() {
               initials: `${user?.first_name?.[0] ?? ""}${user?.last_name?.[0] ?? ""}`.toUpperCase() || "?   ",
                color: "#f4cd6b",
                }}
+               src={user?.avatar_url}
                size="xl"
                className="absolute -bottom-14 left-5 h-28 w-28 border-[6px] border-white text-3xl sm:left-8 sm:h-36 sm:w-36 sm:text-5xl"
                 />
@@ -98,16 +108,21 @@ export default function ProfilePage() {
 )}
           </div>
           <div className="flex gap-3">
-            <Button className="px-8">Follow</Button>
-            <Button variant="outline" className="px-8">Message</Button>
-            <Link
-              href="/settings"
-              aria-label="Settings"
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-ink bg-transparent px-6 text-sm font-bold text-ink transition hover:bg-ink/5"
-            >
-              <Icon name="settings" className="h-[18px] w-[18px]" />
-              Settings
-            </Link>
+            {isMine ? (
+              <Link
+                href="/settings"
+                aria-label="Settings"
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full border border-ink bg-transparent px-6 text-sm font-bold text-ink transition hover:bg-ink/5"
+              >
+                <Icon name="settings" className="h-[18px] w-[18px]" />
+                Settings
+              </Link>
+            ) : (
+              <>
+                <Button className="px-8">Follow</Button>
+                <Button variant="outline" className="px-8">Message</Button>
+              </>
+            )}
           </div>
         </div>
 
@@ -137,9 +152,10 @@ export default function ProfilePage() {
         <section className="rounded-[32px] bg-cream p-6">
           <SectionTitle>About</SectionTitle>
           <ul className="mt-4 space-y-3 text-sm text-ink">
-            {about.map((a) => (
-              <li key={a.text} className="flex items-center gap-3">
-                <Icon name={a.icon} className="h-[18px] w-[18px]" /> {a.text}
+            {/* Wait for the profile, so the rows don't flash "not shared" while loading */}
+            {user && about.map((a) => (
+              <li key={a.icon} className={`flex items-center gap-3 ${a.text ? "" : "italic text-muted"}`}>
+                <Icon name={a.icon} className="h-[18px] w-[18px]" /> {a.text ?? a.missing}
               </li>
             ))}
           </ul>

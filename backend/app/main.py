@@ -3,9 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.routes.authentication import router as user_router
+from app.routes.file_uploading import router as files
+
 
 app = FastAPI()
 app.include_router(user_router, prefix="/api/auth")
+app.include_router(files, prefix="/api/files")
+
 
 app.add_middleware(
     CORSMiddleware,

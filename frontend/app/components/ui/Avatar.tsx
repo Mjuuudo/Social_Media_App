@@ -4,6 +4,7 @@ type AvatarProps = {
   size?: "xs" | "sm" | "md" | "lg" | "xl";
   status?: "online" | "offline";
   className?: string;
+  src?: string | null; // image URL; when set it is shown instead of the initials
 };
 
 const sizes = {
@@ -47,13 +48,18 @@ export function PersonAvatar({
   );
 }
 
-export default function Avatar({ initials, color, size = "md", status, className = "" }: AvatarProps) {
+export default function Avatar({ initials, color, size = "md", status, className = "", src }: AvatarProps) {
   return (
     <span
       className={`${className.includes("absolute") ? "" : "relative"} inline-grid shrink-0 place-items-center rounded-full font-extrabold ${sizes[size]} ${className}`}
       style={{ background: color, color: isDark(color) ? "#fff" : "#0e0e12" }}
     >
-      {initials}
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element -- avatar images come from external storage
+        <img src={src} alt="" className="absolute inset-0 h-full w-full rounded-full object-cover" />
+      ) : (
+        initials
+      )}
       {status && (
         <span
           className={`absolute bottom-0 right-0 rounded-full border-2 border-white ${dotSizes[size]} ${

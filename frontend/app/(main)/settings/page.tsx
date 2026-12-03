@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import PageHeader from "../../components/layout/PageHeader";
-import { PersonAvatar } from "../../components/ui/Avatar";
+import AvatarPicker from "../../components/settings/AvatarPicker";
 import { Button, NotificationBell } from "../../components/ui/Controls";
 import { me } from "../../lib/mock";
 import { getInitials, loadProfile, loadSettings, modifySettings, type User, type UserSettings } from "@/app/lib/auth";
@@ -10,6 +10,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link";
 import { toast } from "sonner";
 import { modifyProfile } from "@/app/lib/auth";
+import { getUploadUrl, uploadToStorage, setAvatar } from "@/app/lib/api";
 
 
 
@@ -34,6 +35,7 @@ export default function SettingsPage() {
 
   const [user, setUser ] = useState<User | null>(null);
   const [settings, setSettings ] = useState<UserSettings | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const router = useRouter( )
 
 
@@ -91,6 +93,63 @@ export default function SettingsPage() {
     if ( !response.ok ) {
       setSettings((s) => (s ? { ...s, [key]: !on } : s));
       toast.error("Couldn't save your notification settings");
+    }
+  }
+
+  // Called by AvatarPicker with the image the user picked (it already shows a local preview).
+  async function handleAvatarSelected(file: File) {
+    // 1. check type and size (max 5 MB)
+    if ( !["image/jpeg", "image/png", "image/webp"].includes(file.type) ) {
+      toast.error("Only JPG, PNG or WebP images are allowed");
+      return ;
+    }
+    if ( file.size > 5 * 1024 * 1024 ) {
+      toast.error(`File Size Is to Large`)
+      return ;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      // 2. ask the backend for a presigned upload URL
+      const urlResponse = await getUploadUrl("avatars", file.type);
+      if ( urlResponse.status === 401 ) {
+        router.push("/login");
+        return ;
+      }
+      if ( !urlResponse.ok ) {
+        toast.error("Couldn't start the upload");
+        return ;
+      }
+      const { upload_url, key }: { upload_url: string; key: string } = await urlResponse.json();
+
+      // 3. send the file straight to storage
+      const storageResponse = await uploadToStorage(upload_url, file);
+      if ( !storageResponse.ok ) {
+        toast.error("Couldn't upload your photo");
+        return ;
+      }
+
+      // 4. tell the backend this key is the new avatar
+      const avatarResponse = await setAvatar(key);
+      if ( avatarResponse.status === 401 ) {
+        router.push("/login");
+        return ;
+      }
+      if ( !avatarResponse.ok ) {
+        toast.error("Couldn't save your new photo");
+        return ;
+      }
+
+      // 5. reload the profile to get the new avatar_url
+      const profileResponse = await loadProfile();
+      if ( profileResponse.ok ) {
+        setUser(await profileResponse.json());
+      }
+      toast.success("Profile photo updated");
+    } catch {
+      toast.error("Network error while uploading your photo");
+    } finally {
+      setUploadingAvatar(false);
     }
   }
 
@@ -159,10 +218,14 @@ export default function SettingsPage() {
           {/* key remounts the form once the profile loads, so defaultValue picks up the real data */}
           <form id="account" key={user?.id ?? "loading"} onSubmit={(event) => { event.preventDefault(); handleChanges(new FormData(event.currentTarget)); }} className="rounded-[32px] bg-field p-5 sm:p-7">
             <h2 className="text-2xl font-bold text-ink">Account</h2>
-            <div className="mt-5 flex flex-wrap items-center gap-4">
-              <PersonAvatar person={{ initials: getInitials(user), color: me.color }} size="lg" className="h-20 w-20 text-2xl" />
-              <Button>Change photo</Button>
-              <Button variant="outline">Remove</Button>
+            <div className="mt-5">
+              <AvatarPicker
+                avatarUrl={user?.avatar_url ?? null}
+                initials={getInitials(user)}
+                color={me.color}
+                isUploading={uploadingAvatar}
+                onFileSelected={handleAvatarSelected}
+              />
             </div>
 
             <div className="mt-6 grid gap-4 md:grid-cols-3">

@@ -1,8 +1,8 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
-
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator, computed_field
+from app.core.storage import get_full_url
 
 class RegisterRequest(BaseModel):
     """
@@ -178,6 +178,15 @@ class loggedInUser(BaseModel):
     created_at: datetime
     updated_at: datetime
     last_seen_at: datetime | None
+
+
+    @computed_field
+    @property
+    def avatar_url( self ) -> str | None :
+        if self.avatar_key == None :
+            return None
+        return get_full_url(self.avatar_key)
+
 
 class UserSettings ( BaseModel ) :
     """

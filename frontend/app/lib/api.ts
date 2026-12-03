@@ -115,3 +115,45 @@ export async function logout(): Promise<void> {
     window.location.assign("/login");
   }
 }
+
+
+export async function getUploadUrl (kind: "avatars" | "covers",contentType: string  ): Promise<Response> {
+    const result = await fetch(`${API_URL}/api/files/me/upload-url`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({kind: kind, content_type: contentType})
+    });
+
+    return result;
+}
+
+export async function uploadToStorage ( uploadUrl: string, file: File) : Promise<Response> {
+  console.log(uploadUrl);
+  const result = await fetch( `${uploadUrl}`, {
+    method: "PUT",
+    headers:{
+      "Content-Type": file.type
+    },
+    body: file
+  });
+
+
+  return result
+}
+
+export async function setAvatar ( key: string ) : Promise<Response> {
+  const result = await fetch( `${API_URL}/api/files/me/avatar`, {
+    method: "PUT",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({key: key})
+  })
+
+
+  return result
+}

@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     refresh_tokens: int = 7
     cors_origins: list[str] = ["http://localhost:3000"]
 
+    s3_endpoint_internal: str
+    s3_endpoint_public: str
+    s3_access_key: str
+    s3_secret_key: str
+    s3_bucket: str = "social-media"
+
     @property
     def database_url(self) -> str:
         """

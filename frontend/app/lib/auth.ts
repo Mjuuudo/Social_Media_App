@@ -31,6 +31,7 @@ export type User = {
     job_title: string | null;
     avatar_key: string | null;
     cover_key: string | null;
+    avatar_url: string | null; // computed by the backend from avatar_key
     is_private: boolean;
     created_at: string;
     updated_at: string;
@@ -133,3 +134,6 @@ export function getInitials ( user: Pick<User, "first_name" | "last_name"> | nul
     const initials = `${user?.first_name?.[0] ?? ""}${user?.last_name?.[0] ?? ""}`.toUpperCase();
     return initials || "?";
 }
+
+
+

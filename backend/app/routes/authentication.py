@@ -64,7 +64,7 @@ async def login(data: loginModel, response: Response, session: AsyncSession = De
         samesite="lax",
         secure=False,
         max_age=settings.access_token_minutes * 60,
-        path="/api/auth"
+        path="/"
     )
 
     response.set_cookie(
