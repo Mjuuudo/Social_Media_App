@@ -8,3 +8,7 @@ class UploadUrlRequest ( BaseModel ):
 
 class CheckingIfFileExistsRequest ( BaseModel ) :
     key: str
+
+
+class deleteAvatarRequest ( BaseModel ) :
+    key : str

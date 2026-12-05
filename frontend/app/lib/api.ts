@@ -157,3 +157,18 @@ export async function setAvatar ( key: string ) : Promise<Response> {
 
   return result
 }
+
+
+export async function removeProfile( url: string ){ 
+  const result = await fetch (`${API_URL}/api/files/me/avatar`, {
+    method: "DELETE",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({key: url})
+  });
+
+
+  return result;
+}

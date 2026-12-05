@@ -9,6 +9,8 @@ type AvatarPickerProps = {
   initials: string;                      // shown when there is no image
   isUploading?: boolean;                 // true while the parent is uploading
   onFileSelected: (file: File) => void;  // called with the file the user picked
+  onRemove?: () => void;                 // called when "Remove" is clicked
+  isRemoving?: boolean;                  // true while the parent is removing the avatar
   color?: string;                        // background behind the initials
 };
 
@@ -19,8 +21,11 @@ export default function AvatarPicker({
   initials,
   isUploading = false,
   onFileSelected,
+  onRemove,
+  isRemoving = false,
   color = "#f4cd6b",
 }: AvatarPickerProps) {
+  const busy = isUploading || isRemoving;
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
@@ -57,7 +62,7 @@ export default function AvatarPicker({
           size="lg"
           className="h-20 w-20 text-2xl"
         />
-        {isUploading && (
+        {busy && (
           <span className="absolute inset-0 grid place-items-center rounded-full bg-ink/40" aria-hidden="true">
             <span className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
           </span>
@@ -66,10 +71,18 @@ export default function AvatarPicker({
 
       <div>
         <div className="flex flex-wrap items-center gap-4">
-          <Button onClick={() => inputRef.current?.click()} disabled={isUploading}>
+          <Button onClick={() => inputRef.current?.click()} disabled={busy}>
             {isUploading ? "Uploading..." : "Change photo"}
           </Button>
-          <Button variant="outline" disabled title="Coming soon">Remove</Button>
+          {/* Enabled only when a handler is passed and there is a saved avatar to remove. */}
+          <Button
+            variant="outline"
+            onClick={onRemove}
+            disabled={!onRemove || !avatarUrl || busy}
+            title={!onRemove ? "Coming soon" : !avatarUrl ? "No photo to remove" : undefined}
+          >
+            {isRemoving ? "Removing..." : "Remove"}
+          </Button>
         </div>
         <p className="mt-2 text-sm text-muted">JPG, PNG or WebP, up to 5 MB.</p>
       </div>

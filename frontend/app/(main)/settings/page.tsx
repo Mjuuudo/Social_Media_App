@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation"
 import Link from "next/link";
 import { toast } from "sonner";
 import { modifyProfile } from "@/app/lib/auth";
-import { getUploadUrl, uploadToStorage, setAvatar } from "@/app/lib/api";
+import { getUploadUrl, uploadToStorage, setAvatar, removeProfile } from "@/app/lib/api";
 
 
 
@@ -36,6 +36,8 @@ export default function SettingsPage() {
   const [user, setUser ] = useState<User | null>(null);
   const [settings, setSettings ] = useState<UserSettings | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- setter is used once handleAvatarRemove is written
+  const [removingAvatar, setRemovingAvatar] = useState(false);
   const router = useRouter( )
 
 
@@ -153,6 +155,31 @@ export default function SettingsPage() {
     }
   }
 
+  // Called by AvatarPicker when "Remove" is clicked (only enabled when the user has an avatar).
+  async function handleAvatarRemove() {
+    // TODO (me): 1. setRemovingAvatar(true)
+    // TODO (me): 2. call the backend to clear the avatar (handle 401 → /login)
+    // TODO (me): 3. update the user state (avatar_url: null), toast success / error
+    // TODO (me): 4. setRemovingAvatar(false) in a finally block
+    setRemovingAvatar( true );
+    
+    const response = await removeProfile("test");  
+    if ( response.status === 401 ){
+      router.push("/login");
+      return ;
+    }
+
+    if ( !response.ok ){
+      toast.error(`Error Happend While removing Profile Photo`);
+      return ;
+    }
+
+    
+    toast.success(`Avatar Photo Removed Successfully !`);
+    setRemovingAvatar( false );
+  
+  }
+
   // Called on "Save changes" with the Account form's data (read values with form.get("first_name"), ...).
   async function handleChanges ( form: FormData ) {
     const first_name = String(form.get("first_name") ?? "").trim();
@@ -225,6 +252,8 @@ export default function SettingsPage() {
                 color={me.color}
                 isUploading={uploadingAvatar}
                 onFileSelected={handleAvatarSelected}
+                isRemoving={removingAvatar}
+                onRemove={handleAvatarRemove}
               />
             </div>
 

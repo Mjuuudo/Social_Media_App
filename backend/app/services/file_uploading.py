@@ -56,6 +56,27 @@ async def updating_the_avatar_url (
 
 
     return user
+
+
+async def remove_avatar_key ( user: UserModel, session: AsyncSession ) -> UserModel :
+    key = user.avatar_key
+    if not key:
+        return user
+    
+    user.avatar_key = None
+
+    await session.commit()
+    await session.refresh(user)
+
+    try :
+        await run_in_threadpool(delete_object_sync, key)
+    except (ClientError, BotoCoreError) :
+        pass
+
+    return user
+
+    
+
     
     
 
