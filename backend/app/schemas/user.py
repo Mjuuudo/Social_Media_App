@@ -187,6 +187,13 @@ class loggedInUser(BaseModel):
             return None
         return get_full_url(self.avatar_key)
 
+    @computed_field
+    @property
+    def cover_url( self ) -> str | None :
+        if self.cover_key == None :
+            return None
+        return get_full_url(self.cover_key)
+
 
 class UserSettings ( BaseModel ) :
     """

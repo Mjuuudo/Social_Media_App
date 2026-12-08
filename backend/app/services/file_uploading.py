@@ -58,6 +58,39 @@ async def updating_the_avatar_url (
     return user
 
 
+async def updating_the_cover_url ( 
+        data: CheckingIfFileExistsRequest,
+        session: AsyncSession, 
+        user: UserModel) :
+    key = data.key
+
+    if not key.startswith(f"covers/{user.id}/") :
+        raise HTTPException(status_code = 403, detail="You Are Not Allowed To Access Those Ressources")
+
+    try:
+        result = await run_in_threadpool(object_exists_sync, data.key)
+    except Exception as error:
+        # print("RUSTFS CHECK FAILED:", repr(error))
+        raise HTTPException( status_code = 503, detail="Error Happend In RustFS Connection")
+    
+    if not result :
+        raise HTTPException(status_code = 404, detail="Avatar Image Not Found")
+
+    old_key = user.cover_key
+    user.cover_key = data.key
+    await session.commit ()
+    await session.refresh(user)
+    if old_key and old_key != user.cover_key :
+        try :
+            await run_in_threadpool(delete_object_sync, old_key)
+        except (ClientError, BotoCoreError ):
+            print("Error Happend While Deleting Media From S3")
+            pass
+
+
+    return user
+
+
 async def remove_avatar_key ( user: UserModel, session: AsyncSession ) -> UserModel :
     key = user.avatar_key
     if not key:

@@ -4,7 +4,7 @@ from app.schemas.file_uploading import UploadUrlRequest, CheckingIfFileExistsReq
 from app.dependencies import get_current_user, get_session
 from app.schemas.user import loggedInUser
 
-from app.services.file_uploading import create_presigned_upload, updating_the_avatar_url, remove_avatar_key
+from app.services.file_uploading import create_presigned_upload, updating_the_avatar_url, updating_the_cover_url, remove_avatar_key
 
 
 
@@ -29,9 +29,19 @@ async def update_avatar_url (
     # 204 = no body; the frontend reloads the profile to get the new avatar_url
     await updating_the_avatar_url(data, session, user)
 
+@router.put("/me/cover", status_code = 204 ) 
+async def update_cover_url (
+    data: CheckingIfFileExistsRequest,
+    session: AsyncSession = Depends( get_session ),
+    user: loggedInUser = Depends( get_current_user )
+) :
+
+    # 204 = no body; the frontend reloads the profile to get the new cover_url
+    await updating_the_cover_url(data, session, user)
+
+
 @router.delete("/me/avatar", status_code = 200)
 async def remove_profile(
-    profile_key: deleteAvatarRequest,
     user : loggedInUser = Depends( get_current_user ),
     session: AsyncSession = Depends( get_session )
 ) : 
