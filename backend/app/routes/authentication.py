@@ -106,7 +106,7 @@ async def modifySetting (
     Requires a valid `access_token` cookie. Only the flags included in the
     body are changed. Returns 204 (no body) on success.
     """
-    return await handle_update_user_settings( data, session, user.id)
+    return await handle_update_user_settings( data, session, user.id )
     
 
 
@@ -142,7 +142,7 @@ async def refresh_access(
         key="access_token", value=access_token,
         httponly=True, samesite="lax", secure=False,
         max_age=settings.access_token_minutes * 60,
-        path="/api/auth"
+        path="/"
     )
     response.set_cookie(
         key="refresh_token", value=new_refresh_token,
@@ -164,7 +164,7 @@ async def logout(
     If a `refresh_token` cookie was sent, it is also revoked in the database
     (`handle_logout_refresh_token`), so it can't be reused. Returns 204 (no body).
     """
-    response.delete_cookie(key="access_token", httponly=True, samesite="lax", secure=False, path="/api/auth")
+    response.delete_cookie(key="access_token", httponly=True, samesite="lax", secure=False, path="/")
     if refresh_token :
         await handle_logout_refresh_token(session, refresh_token)
     response.delete_cookie(key="refresh_token", httponly=True, samesite="lax", secure=False, path="/api/auth")

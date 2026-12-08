@@ -4,16 +4,10 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import AuthShell from "../components/auth/AuthShell";
-import LoginForm, { type LoginData } from "../components/auth/LoginForm";
-import { Login } from "../lib/auth"
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-
-function readDetail(body: unknown): string | null {
-  return typeof body === "object" && body !== null && "detail" in body && typeof body.detail === "string"
-    ? body.detail
-    : null;
-}
+import LoginForm from "../components/auth/LoginForm";
+import { loginClient } from "../lib/auth";
+import axios from "axios";
+import type { LoginData, User } from "../lib/types";
 
 export default function LoginPage() {
   const [loading, setLoading] = useState(false);
@@ -21,31 +15,28 @@ export default function LoginPage() {
 
   async function handleLogin(data: LoginData) {
     setLoading(true);
-    try {
-      // TODO: replace this fetch with apiFetch("/api/auth/login", { ... }) from "@/app/lib/api"
-      //       (apiFetch adds API_URL and credentials: "include"); the local API_URL constant can then be removed.
-
-      const response = await Login ( data );
-
-      if (response.ok) {
-        router.push("/");
-        return;
+    
+      try {
+            await loginClient(data);
+            toast.success("Logged in successfully!");
+            router.push("/");
+      } catch (error) {
+          if (axios.isAxiosError(error)) {
+                if (!error.response) {
+                    toast.error("Can't reach the server, check your connection.");
+                } else if (error.response.status === 401) {
+                    toast.error("Please verify your credentials.");
+                } else if (error.response.status === 422) {
+                    toast.info("Please fill in both fields.");
+                } else {
+                    toast.error("The server had a problem, try again later.");
+                }
+          } else {
+                    toast.error("Something went wrong.");
+          }
+      } finally {
+        setLoading(false);
       }
-      if (response.status === 401) {
-        const body: unknown = await response.json().catch(() => null);
-        toast.error(readDetail(body) ?? "Invalid username/email or password");
-        return;
-      }
-      if (response.status === 422) {
-        toast.error("Please fill in both fields");
-        return;
-      }
-      toast.error("Sign in failed, please try again");
-    } catch {
-      toast.error("Could not connect, please try again");
-    } finally {
-      setLoading(false);
-    }
   }
 
   return (

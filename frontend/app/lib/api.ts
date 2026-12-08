@@ -1,3 +1,5 @@
+import type { UploadKind } from "./types";
+
 /**
  * Base URL of the FastAPI backend.
  */
@@ -116,8 +118,20 @@ export async function logout(): Promise<void> {
   }
 }
 
+// export async function logoutTest ( ) : Promise<void> {
+//   try {
+//     await request<void>({
+//       method: "POST",
+//       url: "api/auth/logout"
+//     });
+//   } catch (error ) {
 
-export async function getUploadUrl (kind: "avatars" | "covers",contentType: string  ): Promise<Response> {
+
+//   }
+// }
+
+
+export async function getUploadUrl (kind: UploadKind,contentType: string  ): Promise<Response> {
     const result = await fetch(`${API_URL}/api/files/me/upload-url`, {
       method: "POST",
       credentials: "include",
@@ -171,4 +185,42 @@ export async function removeProfile( url: string ){
 
 
   return result;
+}
+
+
+// Axios New Part
+import { api } from "./client";
+import axios ,{ type AxiosRequestConfig  } from "axios";
+
+let refresh_promise: Promise<unknown> | null = null;
+
+function refreshOnce ( ) {
+  if ( refresh_promise === null ) {
+    refresh_promise = api.post("/api/auth/refresh")
+    .finally( () => { refresh_promise = null});
+  }
+
+  return refresh_promise;
+}
+
+
+export async function request<T> ( config: AxiosRequesConfig  ) : Promise<T> {
+  try {
+    const response = await api.request<T>(config);
+
+
+    return response.data;
+  } catch ( error ) {
+
+    if ( !axios.isAxiosError(error) || error.response.status !== 401 ){
+      throw error;
+    }
+
+    const gettingRefreshToken = await refreshOnce ( );
+    const retry = await api.request<T>(config);
+
+    return retry.data;
+  }
+
+
 }

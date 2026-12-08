@@ -5,12 +5,17 @@ import PageHeader from "../../components/layout/PageHeader";
 import AvatarPicker from "../../components/settings/AvatarPicker";
 import { Button, NotificationBell } from "../../components/ui/Controls";
 import { me } from "../../lib/mock";
-import { getInitials, loadProfile, loadSettings, modifySettings, type User, type UserSettings } from "@/app/lib/auth";
+import { getInitials, loadProfile, loadSettings, modifySettings } from "@/app/lib/auth";
+import type { AllowedImageType, UploadUrlRequest, User, UserSettings, isAllowedImageType } from "@/app/lib/types";
 import { useRouter } from "next/navigation"
 import Link from "next/link";
 import { toast } from "sonner";
 import { modifyProfile } from "@/app/lib/auth";
 import { getUploadUrl, uploadToStorage, setAvatar, removeProfile } from "@/app/lib/api";
+import { getMe, getMySettings } from "@/app/lib/user";
+import axios from "axios";
+import { updateMe, updateMySettings } from "@/app/lib/user";
+import { saveAvatarKey, uploadFileToS3Storage, uploadFileToS3Url } from "@/app/lib/files";
 
 
 
@@ -43,42 +48,45 @@ export default function SettingsPage() {
 
   useEffect ( ( ) => {
     const importUserData = async ( ) => {
-      const response: Response = await loadProfile ( );
 
-      if ( response.status === 401 ) {
-        router.push("/login");
-        return ;
-      }
-      if ( !response.ok ){
-        return ;
-      }
+      try {
+        const response = await getMe ( )
 
-      const data: User = await response.json();
-      if ( !data ) {
-        return ;
+        setUser(response)
+      } catch ( error ) {
+        if ( axios.isAxiosError( error )) {
+          if ( error.response?.status == 401 ) {
+            toast.info("Session Expired, Log In Please !");
+            router.push("/login");
+            return ;
+          } else {
+            toast.error("Network Error has Been Detected !");
+            return
+          }
+        }
       }
-      console.log(data)
-      setUser(data);
-
     }
 
-
-
-
     const importSettings = async ( ) => {
-      const response: Response = await loadSettings ( );
-
-      if ( !response.ok ) {
-        return ;
+      try{
+        const response = await getMySettings ( );
+      
+        setSettings(response)
+      } catch ( error ) {
+         if ( error.response?.status == 401 ) {
+            toast.info("Session Expired, Log In Please !");
+            router.push("/login");
+            return ;
+          } else {
+            toast.error("Network Error has Been Detected !");
+            return
+          }
       }
-
-      const data: UserSettings = await response.json();
-      setSettings(data);
     }
 
     importUserData();
     importSettings();
-  }, [])
+  }, [  ])
 
 
   // Saves one notification switch right away (PATCH /api/auth/settings).
@@ -86,7 +94,7 @@ export default function SettingsPage() {
   async function handleToggle ( key: NotificationKey, on: boolean ) {
     setSettings((s) => (s ? { ...s, [key]: on } : s));
 
-    const response = await modifySettings({ [key]: on });
+    const response = await updateMySettings({ [key]: on });
 
     if ( response.status === 401 ) {
       router.push("/login");
@@ -100,10 +108,16 @@ export default function SettingsPage() {
 
   // Called by AvatarPicker with the image the user picked (it already shows a local preview).
   async function handleAvatarSelected(file: File) {
+
+      const ALLOWED_IMAGE_TYPES: string[] = ["image/jpeg", "image/png", "image/webp"];
+
+        function isAllowedImageType(type: string): type is AllowedImageType {
+          return ALLOWED_IMAGE_TYPES.includes(type);
+        }
     // 1. check type and size (max 5 MB)
-    if ( !["image/jpeg", "image/png", "image/webp"].includes(file.type) ) {
+    if (!isAllowedImageType(file.type)) {
       toast.error("Only JPG, PNG or WebP images are allowed");
-      return ;
+      return;
     }
     if ( file.size > 5 * 1024 * 1024 ) {
       toast.error(`File Size Is to Large`)
@@ -112,44 +126,31 @@ export default function SettingsPage() {
 
     setUploadingAvatar(true);
     try {
-      // 2. ask the backend for a presigned upload URL
-      const urlResponse = await getUploadUrl("avatars", file.type);
-      if ( urlResponse.status === 401 ) {
+      const uploadingUrlData: UploadUrlRequest = {
+        kind: "avatars",
+        content_type: file.type
+      }
+      const uploadingUrl = await uploadFileToS3Url( uploadingUrlData );
+
+      await uploadFileToS3Storage(uploadingUrl.upload_url, file);
+      const newUser = await saveAvatarKey ( uploadingUrl.key );
+
+      
+      
+
+
+    } catch  ( error ) {
+        if ( !axios.isAxiosError(error) || error.response.status !== 401) {
+          toast.error( "Unkown Error Happend !");
+          console.log(error);
+          return ;
+        }
+
+        toast.info("Session Expired, Login Required !")
         router.push("/login");
         return ;
-      }
-      if ( !urlResponse.ok ) {
-        toast.error("Couldn't start the upload");
-        return ;
-      }
-      const { upload_url, key }: { upload_url: string; key: string } = await urlResponse.json();
 
-      // 3. send the file straight to storage
-      const storageResponse = await uploadToStorage(upload_url, file);
-      if ( !storageResponse.ok ) {
-        toast.error("Couldn't upload your photo");
-        return ;
-      }
 
-      // 4. tell the backend this key is the new avatar
-      const avatarResponse = await setAvatar(key);
-      if ( avatarResponse.status === 401 ) {
-        router.push("/login");
-        return ;
-      }
-      if ( !avatarResponse.ok ) {
-        toast.error("Couldn't save your new photo");
-        return ;
-      }
-
-      // 5. reload the profile to get the new avatar_url
-      const profileResponse = await loadProfile();
-      if ( profileResponse.ok ) {
-        setUser(await profileResponse.json());
-      }
-      toast.success("Profile photo updated");
-    } catch {
-      toast.error("Network error while uploading your photo");
     } finally {
       setUploadingAvatar(false);
     }
@@ -200,20 +201,25 @@ export default function SettingsPage() {
       return ;
     }
     
-    const response = await modifyProfile(body);
+    try{
+      const response = await updateMe(body);
 
-    if (response.status === 401 ) {
-      router.push("/login");
-      return ;
-    }
 
-    if( !response.ok ) {
-      toast.error("Error happend While Modifying the Profile");
-      return ;
+      toast.info("Changes Saved Successfully")
+      // if ( response.data )
+      //   setUser( {...user, ...body});
+
+    }catch ( error ) {
+      if ( axios.isAxiosError(error) || error.response.status === 401 ) {
+        router.push("/login");
+        return ;
+      } else {
+        toast.error("Error happend While Modifying the Profile");
+        return ;
+      }
     }
     
-    toast.info("Changes Saved Successfully")
-    console.log(body);
+    
   }
 
 

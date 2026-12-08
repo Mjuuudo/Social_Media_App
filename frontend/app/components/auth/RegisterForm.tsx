@@ -3,16 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import Logo from "./Logo";
-
-// Mirrors the backend's RegisterRequest (backend/app/schemas/user.py).
-// Keys are snake_case so the object can be sent to the API as-is.
-export type RegisterData = {
-  username: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  password: string;
-};
+import type { RegisterData } from "@/app/lib/types";
 
 type RegisterFormProps = {
   // Called with the typed values when the form is submitted.

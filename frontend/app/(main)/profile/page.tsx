@@ -7,7 +7,12 @@ import { me, people, profile, tints } from "../../lib/mock";
 import {useEffect , useState } from 'react';
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import { loadProfile, type User } from "../../lib/auth"
+import { loadProfile } from "../../lib/auth"
+import type { User } from "../../lib/types"
+
+import { getMe } from "@/app/lib/user";
+import axios from "axios";
+import { toast } from "sonner";
 
 
 export default function ProfilePage() {
@@ -23,26 +28,28 @@ export default function ProfilePage() {
 
   useEffect(()=>{
     async function load() {
-      try{
-        const response = await loadProfile( )
+     setLoading(true);
+     try {
+      const  response: User = await getMe ( );
+     
+      setUser(response);
       
-        if(response.status===401){
-          
-          router.replace("/login");
-          return;
+
+    } catch ( error ) {
+      if ( axios.isAxiosError( error ) ){
+        if ( error.response?.status == 401 ) {
+          toast.info("You Are Not Logged In You Should Log In");
+          router.push("/login")
+          return ;
+        } else  {
+          toast.info("Network Error Impossible to Show Your Data ");
+          return ;
         }
-        if(response.ok){
-          const data = await response.json();
-          
-          setUser(data)
-
-        }
-
-      }catch{
-
-      }finally{
-        setLoading(false);
       }
+    } finally {
+      setLoading(false);
+    }
+
 
 
     }

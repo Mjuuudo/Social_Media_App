@@ -4,26 +4,16 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import AuthShell from "../components/auth/AuthShell";
-import RegisterForm, { type RegisterData } from "../components/auth/RegisterForm";
+import RegisterForm from "../components/auth/RegisterForm";
+import type { RegisterData, User } from "../lib/types";
 import { Register } from "../lib/auth"
+import axios from "axios";
+import { registerClient } from "../lib/auth";
 
 
 
 
 
-// 409 → { detail: "..." }; 422 → { detail: [{ loc, msg }, ...] }
-function readDetail(body: unknown): string | null {
-  if (typeof body !== "object" || body === null || !("detail" in body)) return null;
-  const { detail } = body;
-  if (typeof detail === "string") return detail;
-  if (Array.isArray(detail)) {
-    const first: unknown = detail[0];
-    if (typeof first === "object" && first !== null && "msg" in first && typeof first.msg === "string") {
-      return first.msg;
-    }
-  }
-  return null;
-}
 
 export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
@@ -31,25 +21,31 @@ export default function RegisterPage() {
 
   async function handleRegister(data: RegisterData) {
     setLoading(true);
-    try {
-      const response = await Register( data );
 
-      if (response.status === 201) {
-        toast.success("Account created, you can sign in now");
-        router.push("/signin");
-        return;
+    try {
+      const response = await  registerClient ( data );
+
+      toast.success("Account Created Successfully, Redirect to Login");
+      router.push("/login");
+
+    } catch ( error ) {
+      if ( axios.isAxiosError( error )) {
+        if (error.response?.status == 422) {
+          toast.error("Check Your Fields they Are Not Valid");
+
+        } else if ( error.response?.status == 409 ) {
+          toast.info("Username Or Email Aleready Exists In Our recodrds");
+
+        } else {
+          toast.error("Internal Network Error !");
+        }
+      } else {
+        toast.error( "Internal Server Error !");
       }
-      if (response.status === 409 || response.status === 422) {
-        const body: unknown = await response.json().catch(() => null);
-        toast.error(readDetail(body) ?? "Please check your details");
-        return;
-      }
-      toast.error("Registration failed, please try again");
-    } catch {
-      toast.error("Could not connect, please try again");
     } finally {
       setLoading(false);
     }
+    
   }
 
   return (

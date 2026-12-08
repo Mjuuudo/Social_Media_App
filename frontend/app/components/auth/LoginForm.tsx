@@ -3,12 +3,7 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import Logo from "./Logo";
-
-export type LoginData = {
-  // Username or email
-  identifier: string;
-  password: string;
-};
+import type { LoginData } from "@/app/lib/types";
 
 type LoginFormProps = {
   onSubmit: (data: LoginData) => void | Promise<void>;
