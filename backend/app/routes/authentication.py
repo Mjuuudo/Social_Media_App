@@ -17,6 +17,9 @@ from app.schemas.user import (
     UserUpdateSettings,
 )
 from app.services.authentication import login_with_email, handle_update_user_settings, login_with_username, register_client, update_user_data, handle_refresh_token, handle_expired_refresh_token, handle_user_settings, handle_logout_refresh_token
+from app.core.redis import redis_client
+from app.services.rate_limite import login_rate_limite
+
 
 router = APIRouter(tags=["Authentication"])
 
@@ -48,6 +51,7 @@ async def login(data: loginModel, response: Response, session: AsyncSession = De
     Returns the user's profile. Returns 401 if the credentials are wrong.
     """
 
+    
     user = None
     if "@" in data.identifier:
         user = await login_with_email(data, session)

@@ -1,5 +1,5 @@
 import { request } from "./api";
-import { AllowedImageType, UploadKind, UploadUrlResponse, User }from "./types"
+import type { AllowedImageType, UploadKind, UploadUrlResponse } from "./types"
 import axios from "axios";
 
 
@@ -23,24 +23,25 @@ export async function uploadFileToS3Storage ( uploadUrl: string, file: File) : P
     });
 }
 
-export async function saveAvatarKey ( key: string ) : Promise<User> {
-
-    const response = await request<User> ({
+// PUT /api/files/me/avatar returns 204 (no body): reload the user with getMe() afterwards.
+export async function saveAvatarKey ( key: string ) : Promise<void> {
+    await request<void> ({
         method: "PUT",
         url: "/api/files/me/avatar",
         data: {key: key}
     });
+}
 
-
-    return response;
+// PUT /api/files/me/cover returns 204 (no body): reload the user with getMe() afterwards.
+export async function saveCoverKey ( key: string ) : Promise<void> {
+    await request<void> ({
+        method: "PUT",
+        url: "/api/files/me/cover",
+        data: {key: key}
+    });
 }
 
 
-export async function removeAvatart ( ) {
-    return request<void>({ method: "DELETE", url: "/api/files/me/avatar" });
-}
 
 
-export async function handleFiles ( file: File ) {
 
-}

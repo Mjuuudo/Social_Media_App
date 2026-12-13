@@ -29,3 +29,12 @@ export async function updateMySettings ( data: UpdateSettingsData ) {
         data: data
     });
 }
+
+export async function removeAvatar ( ) {
+
+
+    return await request<void> ( {
+        method: "DELETE",
+        url: "/api/files/me/avatar",
+    });
+}

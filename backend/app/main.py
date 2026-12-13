@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.routes.authentication import router as user_router
 from app.routes.file_uploading import router as files
+from app.core.redis import redis_client
 
 
 app = FastAPI()
@@ -17,7 +18,12 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
-)
+    expose_headers=["Retry-After"]
+) 
+
+@app.get("/redis-ping")
+async def redis_ping( ) :
+    return { "pong": await redis_client.ping()}
 
 
 @app.get("/")

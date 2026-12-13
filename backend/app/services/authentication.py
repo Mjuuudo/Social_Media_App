@@ -6,6 +6,7 @@ from app.models.user import UserModel, RefreshTokenModel
 from app.repository.user import get_by_email, get_by_id, get_by_username, save_user, save_refresh_token, get_refresh_token, get_user_settings
 from app.schemas.user import RegisterRequest, loginModel, UserUpdateSettings, UpdateProfileRequest, loggedInUser, UserSettings
 import uuid
+from app.services.rate_limite import login_rate_limite
 
 async def register_client(data: RegisterRequest, session: AsyncSession):
     """
@@ -61,6 +62,8 @@ async def login_with_email(data: loginModel, session: AsyncSession):
     if not user:
         raise HTTPException(status_code=401, detail="User Not Found In Our records")
 
+    await login_rate_limite( str(user.id) )    
+
     if not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Credentials Are Not Correct")
 
@@ -85,6 +88,8 @@ async def login_with_username(data: loginModel, session: AsyncSession):
 
     if not user:
         raise HTTPException(status_code=401, detail="User Not Found In Our records")
+
+    await login_rate_limite( str(user.id) )  
 
     if not verify_password(data.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Credentials Are Not Correct")

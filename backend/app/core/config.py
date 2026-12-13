@@ -25,6 +25,8 @@ class Settings(BaseSettings):
     s3_secret_key: str
     s3_bucket: str = "social-media"
 
+    redis_url: str = "redis://redis:6379/0"
+
     @property
     def database_url(self) -> str:
         """

@@ -7,7 +7,6 @@ import { me, people, profile, tints } from "../../lib/mock";
 import {useEffect , useState } from 'react';
 import {useRouter} from "next/navigation";
 import Link from "next/link";
-import { loadProfile } from "../../lib/auth"
 import type { User } from "../../lib/types"
 
 import { getMe } from "@/app/lib/user";
@@ -81,7 +80,12 @@ export default function ProfilePage() {
         {/* Cover + avatar */}
         <div className="relative">
           <div className="h-44 overflow-hidden rounded-[32px] sm:h-60">
-            <Scene name="mountain" label="Profile cover: a snowy mountain" />
+            {user?.cover_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- cover images come from external storage
+              <img src={user.cover_url} alt="Profile cover" className="h-full w-full object-cover" />
+            ) : (
+              <Scene name="mountain" label="Profile cover: a snowy mountain" />
+            )}
           </div>
           <div className="absolute right-4 top-4">
             <NotificationBell />

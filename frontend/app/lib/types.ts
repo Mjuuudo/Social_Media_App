@@ -38,6 +38,7 @@ export type User = {
   avatar_key: string | null;
   cover_key: string | null;
   avatar_url: string | null; // computed field, built from avatar_key
+  cover_url: string | null;  // computed field, built from cover_key
   is_private: boolean;
   created_at: string;
   updated_at: string;

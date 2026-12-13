@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import AuthShell from "../components/auth/AuthShell";
 import RegisterForm from "../components/auth/RegisterForm";
 import type { RegisterData, User } from "../lib/types";
-import { Register } from "../lib/auth"
 import axios from "axios";
 import { registerClient } from "../lib/auth";
 

@@ -1,5 +1,3 @@
-import type { UploadKind } from "./types";
-
 /**
  * Base URL of the FastAPI backend.
  */
@@ -131,62 +129,6 @@ export async function logout(): Promise<void> {
 // }
 
 
-export async function getUploadUrl (kind: UploadKind,contentType: string  ): Promise<Response> {
-    const result = await fetch(`${API_URL}/api/files/me/upload-url`, {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({kind: kind, content_type: contentType})
-    });
-
-    return result;
-}
-
-export async function uploadToStorage ( uploadUrl: string, file: File) : Promise<Response> {
-  console.log(uploadUrl);
-  const result = await fetch( `${uploadUrl}`, {
-    method: "PUT",
-    headers:{
-      "Content-Type": file.type
-    },
-    body: file
-  });
-
-
-  return result
-}
-
-export async function setAvatar ( key: string ) : Promise<Response> {
-  const result = await fetch( `${API_URL}/api/files/me/avatar`, {
-    method: "PUT",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({key: key})
-  })
-
-
-  return result
-}
-
-
-export async function removeProfile( url: string ){ 
-  const result = await fetch (`${API_URL}/api/files/me/avatar`, {
-    method: "DELETE",
-    credentials: "include",
-    headers: {
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({key: url})
-  });
-
-
-  return result;
-}
-
 
 // Axios New Part
 import { api } from "./client";
@@ -204,7 +146,7 @@ function refreshOnce ( ) {
 }
 
 
-export async function request<T> ( config: AxiosRequesConfig  ) : Promise<T> {
+export async function request<T> ( config: AxiosRequestConfig  ) : Promise<T> {
   try {
     const response = await api.request<T>(config);
 
@@ -212,7 +154,7 @@ export async function request<T> ( config: AxiosRequesConfig  ) : Promise<T> {
     return response.data;
   } catch ( error ) {
 
-    if ( !axios.isAxiosError(error) || error.response.status !== 401 ){
+    if ( !axios.isAxiosError(error) || error.response?.status !== 401 ){
       throw error;
     }
 

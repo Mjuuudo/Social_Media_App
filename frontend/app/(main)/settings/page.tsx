@@ -3,19 +3,26 @@
 import { useEffect, useState } from "react";
 import PageHeader from "../../components/layout/PageHeader";
 import AvatarPicker from "../../components/settings/AvatarPicker";
+import CoverPicker from "../../components/settings/CoverPicker";
 import { Button, NotificationBell } from "../../components/ui/Controls";
 import { me } from "../../lib/mock";
-import { getInitials, loadProfile, loadSettings, modifySettings } from "@/app/lib/auth";
-import type { AllowedImageType, UploadUrlRequest, User, UserSettings, isAllowedImageType } from "@/app/lib/types";
+import { getInitials } from "@/app/lib/auth";
+import type { AllowedImageType, User, UserSettings } from "@/app/lib/types";
 import { useRouter } from "next/navigation"
 import Link from "next/link";
 import { toast } from "sonner";
-import { modifyProfile } from "@/app/lib/auth";
-import { getUploadUrl, uploadToStorage, setAvatar, removeProfile } from "@/app/lib/api";
-import { getMe, getMySettings } from "@/app/lib/user";
+import { getMe, getMySettings, removeAvatar } from "@/app/lib/user";
 import axios from "axios";
 import { updateMe, updateMySettings } from "@/app/lib/user";
-import { saveAvatarKey, uploadFileToS3Storage, uploadFileToS3Url } from "@/app/lib/files";
+import { saveAvatarKey, saveCoverKey, uploadFileToS3Storage, uploadFileToS3Url } from "@/app/lib/files";
+
+// Image types the backend accepts for avatars and covers, and the max size (5 MB).
+const ALLOWED_IMAGE_TYPES: string[] = ["image/jpeg", "image/png", "image/webp"];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+function isAllowedImageType(type: string): type is AllowedImageType {
+  return ALLOWED_IMAGE_TYPES.includes(type);
+}
 
 
 
@@ -41,8 +48,10 @@ export default function SettingsPage() {
   const [user, setUser ] = useState<User | null>(null);
   const [settings, setSettings ] = useState<UserSettings | null>(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- setter is used once handleAvatarRemove is written
   const [removingAvatar, setRemovingAvatar] = useState(false);
+  const [uploadingCover, setUploadingCover] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- setter is used once handleCoverRemove is written
+  const [removingCover, setRemovingCover] = useState(false);
   const router = useRouter( )
 
 
@@ -73,7 +82,7 @@ export default function SettingsPage() {
       
         setSettings(response)
       } catch ( error ) {
-         if ( error.response?.status == 401 ) {
+         if ( axios.isAxiosError( error ) && error.response?.status == 401 ) {
             toast.info("Session Expired, Log In Please !");
             router.push("/login");
             return ;
@@ -94,63 +103,53 @@ export default function SettingsPage() {
   async function handleToggle ( key: NotificationKey, on: boolean ) {
     setSettings((s) => (s ? { ...s, [key]: on } : s));
 
-    const response = await updateMySettings({ [key]: on });
-
-    if ( response.status === 401 ) {
-      router.push("/login");
-      return ;
-    }
-    if ( !response.ok ) {
+    try {
+      await updateMySettings({ [key]: on });
+    } catch ( error ) {
+      // Flip the switch back, since the change wasn't saved.
       setSettings((s) => (s ? { ...s, [key]: !on } : s));
+
+      if ( axios.isAxiosError(error) && error.response?.status === 401 ) {
+        toast.info("Session Expired, Login Required !");
+        router.push("/login");
+        return ;
+      }
+      console.log(error);
       toast.error("Couldn't save your notification settings");
     }
   }
 
   // Called by AvatarPicker with the image the user picked (it already shows a local preview).
   async function handleAvatarSelected(file: File) {
-
-      const ALLOWED_IMAGE_TYPES: string[] = ["image/jpeg", "image/png", "image/webp"];
-
-        function isAllowedImageType(type: string): type is AllowedImageType {
-          return ALLOWED_IMAGE_TYPES.includes(type);
-        }
     // 1. check type and size (max 5 MB)
     if (!isAllowedImageType(file.type)) {
       toast.error("Only JPG, PNG or WebP images are allowed");
       return;
     }
-    if ( file.size > 5 * 1024 * 1024 ) {
-      toast.error(`File Size Is to Large`)
+    if ( file.size > MAX_IMAGE_SIZE ) {
+      toast.error("File Size Is Too Large (max 5 MB)")
       return ;
     }
 
     setUploadingAvatar(true);
     try {
-      const uploadingUrlData: UploadUrlRequest = {
-        kind: "avatars",
-        content_type: file.type
-      }
-      const uploadingUrl = await uploadFileToS3Url( uploadingUrlData );
-
+      // 2. get a presigned upload URL, 3. upload the file, 4. save the key
+      const uploadingUrl = await uploadFileToS3Url({ kind: "avatars", content_type: file.type });
       await uploadFileToS3Storage(uploadingUrl.upload_url, file);
-      const newUser = await saveAvatarKey ( uploadingUrl.key );
+      await saveAvatarKey ( uploadingUrl.key );
 
-      
-      
-
-
+      // 5. reload the user to get the new avatar_url
+      setUser( await getMe() );
+      toast.success("Profile Photo Updated !");
     } catch  ( error ) {
-        if ( !axios.isAxiosError(error) || error.response.status !== 401) {
-          toast.error( "Unkown Error Happend !");
+        if ( !axios.isAxiosError(error) || error.response?.status !== 401) {
+          toast.error( "Couldn't Upload Your Photo, Check Console");
           console.log(error);
           return ;
         }
 
         toast.info("Session Expired, Login Required !")
         router.push("/login");
-        return ;
-
-
     } finally {
       setUploadingAvatar(false);
     }
@@ -158,27 +157,67 @@ export default function SettingsPage() {
 
   // Called by AvatarPicker when "Remove" is clicked (only enabled when the user has an avatar).
   async function handleAvatarRemove() {
-    // TODO (me): 1. setRemovingAvatar(true)
-    // TODO (me): 2. call the backend to clear the avatar (handle 401 → /login)
-    // TODO (me): 3. update the user state (avatar_url: null), toast success / error
-    // TODO (me): 4. setRemovingAvatar(false) in a finally block
     setRemovingAvatar( true );
-    
-    const response = await removeProfile("test");  
-    if ( response.status === 401 ){
+
+    try{
+      await removeAvatar();
+
+      // reload the user so avatar_url becomes null and the initials come back
+      setUser( await getMe() );
+      toast.success("Avatar Photo Removed Successfully !");
+    } catch ( error ){
+      if ( !axios.isAxiosError( error ) ||  error.response?.status !== 401 ) {
+        toast.error("Unknown Error Happened While Removing The Photo, Check Console");
+        console.log( error );
+        return;
+      }
+
+      toast.info("Session Expired, Login Required !");
       router.push("/login");
+    } finally {
+      setRemovingAvatar( false );
+    }
+  }
+
+  // Called by CoverPicker with the image the user picked (it already shows a local preview).
+  async function handleCoverSelected(file: File) {
+    // 1. check type and size (max 5 MB)
+    if (!isAllowedImageType(file.type)) {
+      toast.error("Only JPG, PNG or WebP images are allowed");
+      return;
+    }
+    if ( file.size > MAX_IMAGE_SIZE ) {
+      toast.error("File Size Is Too Large (max 5 MB)")
       return ;
     }
 
-    if ( !response.ok ){
-      toast.error(`Error Happend While removing Profile Photo`);
-      return ;
-    }
+    setUploadingCover(true);
+    try {
+      // 2. get a presigned upload URL, 3. upload the file, 4. save the key
+      const uploadingUrl = await uploadFileToS3Url({ kind: "covers", content_type: file.type });
+      await uploadFileToS3Storage(uploadingUrl.upload_url, file);
+      await saveCoverKey ( uploadingUrl.key );
 
-    
-    toast.success(`Avatar Photo Removed Successfully !`);
-    setRemovingAvatar( false );
-  
+      // 5. reload the user to get the new cover_url
+      setUser( await getMe() );
+      toast.success("Cover Photo Updated !");
+    } catch  ( error ) {
+        if ( !axios.isAxiosError(error) || error.response?.status !== 401) {
+          toast.error( "Couldn't Upload Your Cover, Check Console");
+          console.log(error);
+          return ;
+        }
+
+        toast.info("Session Expired, Login Required !")
+        router.push("/login");
+    } finally {
+      setUploadingCover(false);
+    }
+  }
+
+  // Called by CoverPicker when "Remove" is clicked.
+  async function handleCoverRemove() {
+    // TODO (me): DELETE /api/files/me/cover, refetch the user, toasts
   }
 
   // Called on "Save changes" with the Account form's data (read values with form.get("first_name"), ...).
@@ -202,19 +241,20 @@ export default function SettingsPage() {
     }
     
     try{
-      const response = await updateMe(body);
+      await updateMe(body);
 
-
-      toast.info("Changes Saved Successfully")
+      toast.success("Changes Saved Successfully")
       // if ( response.data )
       //   setUser( {...user, ...body});
 
     }catch ( error ) {
-      if ( axios.isAxiosError(error) || error.response.status === 401 ) {
+      if ( axios.isAxiosError(error) && error.response?.status === 401 ) {
+        toast.info("Session Expired, Login Required !");
         router.push("/login");
         return ;
       } else {
-        toast.error("Error happend While Modifying the Profile");
+        console.log(error);
+        toast.error("Error Happened While Modifying the Profile");
         return ;
       }
     }
@@ -260,6 +300,18 @@ export default function SettingsPage() {
                 onFileSelected={handleAvatarSelected}
                 isRemoving={removingAvatar}
                 onRemove={handleAvatarRemove}
+              />
+            </div>
+
+            {/* Cover photo */}
+            <div className="mt-6">
+              <h3 className="mb-3 text-sm font-bold text-ink">Cover photo</h3>
+              <CoverPicker
+                coverUrl={user?.cover_url ?? null}
+                isUploading={uploadingCover}
+                onFileSelected={handleCoverSelected}
+                isRemoving={removingCover}
+                onRemove={handleCoverRemove}
               />
             </div>
 

@@ -28,7 +28,12 @@ export default function LoginPage() {
                     toast.error("Please verify your credentials.");
                 } else if (error.response.status === 422) {
                     toast.info("Please fill in both fields.");
-                } else {
+                } else if ( error.response.status === 429) {
+                  const retryAfter = error.response.headers["retry-after"];
+                  console.log(error.response.headers);
+                  toast.info(`To many Attempts, Retry After ${retryAfter} seconde`);
+                } 
+                else {
                     toast.error("The server had a problem, try again later.");
                 }
           } else {
