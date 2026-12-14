@@ -1,6 +1,6 @@
 import { api } from "./client"
 import { request } from "./api"
-import type { User, UpdateProfileData, UserSettings, UpdateSettingsData } from "./types"
+import type { User, UpdateProfileData, UserSettings, UpdateSettingsData, PublicProfile } from "./types"
 
 export async function getMe ( )  : Promise<User>{
     
@@ -11,6 +11,23 @@ export async function getMe ( )  : Promise<User>{
 export async function getMySettings ( ) : Promise<UserSettings> {
 
     return await request<UserSettings>("/api/auth/settings");
+}
+
+export async function getPublicProfile ( username: string ) : Promise<PublicProfile> {
+
+    return await request<PublicProfile>({
+        method: "GET",
+        url: `/api/profiles/${encodeURIComponent(username)}`,
+    });
+}
+
+// Other real users (not me), max 5 for now: GET /api/profiles/home
+export async function getHomeProfiles ( ) : Promise<PublicProfile[]> {
+
+    return await request<PublicProfile[]>({
+        method: "GET",
+        url: "/api/profiles/home",
+    });
 }
 
 export async function updateMe ( data: UpdateProfileData ) : Promise<void> {

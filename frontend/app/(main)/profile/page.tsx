@@ -187,13 +187,15 @@ export default function ProfilePage() {
           <SectionTitle>Mutual friends</SectionTitle>
           <div className="mt-4 flex">
             {[people.lena, people.omar, people.sofia].map((p) => (
-              <PersonAvatar key={p.name} person={p} size="md" className="-mr-2 border-2 border-white" />
+              <Link key={p.name} href={`/profile/${p.username}`} aria-label={`${p.name}'s profile`}>
+                <PersonAvatar person={p} size="md" className="-mr-2 border-2 border-white" />
+              </Link>
             ))}
             <span className="grid h-12 w-12 place-items-center rounded-full border-2 border-white bg-ink text-sm font-bold text-white">
               +18
             </span>
           </div>
-          <a href="/friends" className="mt-4 inline-block text-sm text-muted hover:text-ink">See all friends</a>
+          <Link href="/friends" className="mt-4 inline-block text-sm text-muted hover:text-ink">See all friends</Link>
         </section>
       </aside>
     </div>

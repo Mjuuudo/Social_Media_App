@@ -45,6 +45,22 @@ export type User = {
   last_seen_at: string | null;
 };
 
+// mirrors the public profile — response of GET /api/profiles/{username}
+// (404 = user not found, 422 = it's the caller's own username)
+// bio, location, job_title and created_at are null when the account is private.
+export type PublicProfile = {
+  username: string;
+  first_name: string;
+  last_name: string;
+  is_private: boolean;
+  avatar_url: string | null;
+  cover_url: string | null;
+  bio: string | null;
+  location: string | null;
+  job_title: string | null;
+  created_at: string | null;
+};
+
 // mirrors backend `UpdateProfileRequest` — body of PATCH /api/auth/me (204, no body)
 // Only send the fields that changed. first_name, last_name and is_private must not be null.
 export type UpdateProfileData = {

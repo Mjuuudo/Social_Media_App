@@ -6,7 +6,7 @@ export type Person = {
   name: string;
   initials: string;
   color: string;
-  username?: string;
+  username: string; // used for the profile link: /profile/<username>
   city?: string;
   online?: boolean;
 };
@@ -19,21 +19,24 @@ export const me: Person = {
 };
 
 export const people = {
-  lena: { name: "Lena Hoffmann", initials: "LH", color: "#f4cd6b", city: "Berlin", online: true },
-  omar: { name: "Omar Haddad", initials: "OH", color: "#a8e0c8", city: "Casablanca", online: true },
-  karim: { name: "Karim Benali", initials: "KB", color: "#f2b8a2", city: "Marrakech", online: false, username: "karim.trails" },
-  sofia: { name: "Sofia Marin", initials: "SM", color: "#d9cdf7", city: "Lisbon", online: true },
-  amira: { name: "Amira Saidi", initials: "AS", color: "#f2a8b8", city: "Rabat", online: false },
-  theo: { name: "Theo Laurent", initials: "TL", color: "#c8d6f5", city: "Lyon", online: true },
-  ines: { name: "Ines Moreau", initials: "IM", color: "#d3efe1", city: "Paris", online: false },
-  youssef: { name: "Youssef Amrani", initials: "YA", color: "#fbe3a8", city: "Fès", online: true },
-  nadia: { name: "Nadia Kerr", initials: "NK", color: "#ffffff" },
-  jonas: { name: "Jonas Berg", initials: "JB", color: "#ffffff" },
-  rafael: { name: "Rafael Costa", initials: "RC", color: "#ffffff" },
+  lena: { name: "Lena Hoffmann", username: "lena.hoffmann", initials: "LH", color: "#f4cd6b", city: "Berlin", online: true },
+  omar: { name: "Omar Haddad", username: "omar.haddad", initials: "OH", color: "#a8e0c8", city: "Casablanca", online: true },
+  karim: { name: "Karim Benali", username: "karim.trails", initials: "KB", color: "#f2b8a2", city: "Marrakech", online: false },
+  sofia: { name: "Sofia Marin", username: "sofia.marin", initials: "SM", color: "#d9cdf7", city: "Lisbon", online: true },
+  amira: { name: "Amira Saidi", username: "amira.saidi", initials: "AS", color: "#f2a8b8", city: "Rabat", online: false },
+  theo: { name: "Theo Laurent", username: "theo.laurent", initials: "TL", color: "#c8d6f5", city: "Lyon", online: true },
+  ines: { name: "Ines Moreau", username: "ines.moreau", initials: "IM", color: "#d3efe1", city: "Paris", online: false },
+  youssef: { name: "Youssef Amrani", username: "youssef.amrani", initials: "YA", color: "#fbe3a8", city: "Fès", online: true },
+  nadia: { name: "Nadia Kerr", username: "nadia.kerr", initials: "NK", color: "#ffffff" },
+  jonas: { name: "Jonas Berg", username: "jonas.berg", initials: "JB", color: "#ffffff" },
+  rafael: { name: "Rafael Costa", username: "rafael.costa", initials: "RC", color: "#ffffff" },
 } satisfies Record<string, Person>;
 
 // Card background colours that rotate through lists
 export const tints = ["bg-sky", "bg-cream", "bg-blush", "bg-mist"] as const;
+
+// Avatar background colours for real users (the API doesn't send one), rotating by list position
+export const avatarColors = ["#f4cd6b", "#a8e0c8", "#f2b8a2", "#d9cdf7", "#f2a8b8", "#c8d6f5"] as const;
 
 export const posts = [
   {

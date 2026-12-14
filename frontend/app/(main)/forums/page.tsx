@@ -1,3 +1,4 @@
+import Link from "next/link";
 import PageHeader from "../../components/layout/PageHeader";
 import { PersonAvatar } from "../../components/ui/Avatar";
 import Icon from "../../components/ui/Icon";
@@ -32,9 +33,11 @@ export default function ForumsPage() {
               </h2>
               <p className="mt-3 leading-relaxed text-muted">{thread.body}</p>
               <footer className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
-                <span className="flex flex-1 items-center gap-3 font-semibold text-ink">
-                  <PersonAvatar person={{ ...thread.author, color: "#ffffff" }} size="xs" />
-                  {thread.author.name}
+                <span className="flex flex-1">
+                  <Link href={`/profile/${thread.author.username}`} className="flex items-center gap-3 font-semibold text-ink hover:underline">
+                    <PersonAvatar person={{ ...thread.author, color: "#ffffff" }} size="xs" />
+                    {thread.author.name}
+                  </Link>
                 </span>
                 <span className="flex items-center gap-2">
                   <Icon name="comment" className="h-[18px] w-[18px]" /> {thread.replies} replies
@@ -81,8 +84,10 @@ export default function ForumsPage() {
           <ul className="mt-5 space-y-4">
             {contributors.map(({ person, posts }) => (
               <li key={person.name} className="flex items-center gap-3">
-                <PersonAvatar person={person} size="md" />
-                <span className="flex-1 font-bold text-ink">{person.name}</span>
+                <Link href={`/profile/${person.username}`} className="flex flex-1 items-center gap-3 font-bold text-ink hover:underline">
+                  <PersonAvatar person={person} size="md" />
+                  {person.name}
+                </Link>
                 <span className="text-sm text-muted">{posts} posts</span>
               </li>
             ))}

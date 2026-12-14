@@ -1,9 +1,19 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import axios from "axios";
 import PageHeader from "../components/layout/PageHeader";
 import { PersonAvatar } from "../components/ui/Avatar";
 import Icon from "../components/ui/Icon";
 import Scene from "../components/ui/Scene";
 import { Button, IconButton, NotificationBell, SectionTitle } from "../components/ui/Controls";
-import { me, posts, stories, suggestions, tints } from "../lib/mock";
+import { avatarColors, me, posts, stories, tints } from "../lib/mock";
+import { getInitials } from "../lib/auth";
+import { getHomeProfiles } from "../lib/user";
+import type { PublicProfile } from "../lib/types";
 
 export default function FeedPage() {
   return (
@@ -40,9 +50,13 @@ function PostCard({ post, tint, showReactions }: { post: Post; tint: string; sho
   return (
     <article className={`rounded-[32px] p-5 sm:p-7 ${tint}`}>
       <header className="flex items-center gap-3">
-        <PersonAvatar person={post.author} size="md" />
+        <Link href={`/profile/${post.author.username}`} aria-label={`${post.author.name}'s profile`}>
+          <PersonAvatar person={post.author} size="md" />
+        </Link>
         <div className="flex-1">
-          <p className="font-bold text-ink">{post.author.name}</p>
+          <Link href={`/profile/${post.author.username}`} className="font-bold text-ink hover:underline">
+            {post.author.name}
+          </Link>
           <p className="text-xs text-muted">{post.time}</p>
         </div>
         <IconButton icon="dots" label="Post options" className="bg-transparent" />
@@ -54,9 +68,9 @@ function PostCard({ post, tint, showReactions }: { post: Post; tint: string; sho
           <span key={m.name}>
             {i === 0 ? " " : i === post.mentions.length - 1 ? " and " : ", "}
             <span className="mr-1 inline-block h-4 w-4 translate-y-0.5 rounded-full" style={{ background: m.color }} />
-            <a href="#" className="font-semibold text-link underline underline-offset-2">
+            <Link href={`/profile/${m.username}`} className="font-semibold text-link underline underline-offset-2">
               {m.name.split(" ")[0]}
-            </a>
+            </Link>
           </span>
         ))}
         {post.mentions.length > 0 && "!"}
@@ -178,37 +192,66 @@ function StoryRow() {
         <span className="text-xs font-semibold text-ink">Your story</span>
       </button>
       {stories.map((s) => (
-        <button key={s.person.name} type="button" className="flex shrink-0 flex-col items-center gap-2">
+        <Link key={s.person.name} href={`/profile/${s.person.username}`} className="flex shrink-0 flex-col items-center gap-2">
           <span className="block h-[72px] w-[72px] rounded-full border-[3px] p-[3px]" style={{ borderColor: s.ring }}>
             <span className="block h-full w-full overflow-hidden rounded-full">
               <Scene name={s.scene} />
             </span>
           </span>
           <span className="text-xs font-semibold text-ink">{s.person.name.split(" ")[0]}</span>
-        </button>
+        </Link>
       ))}
     </div>
   );
 }
 
 function RightColumn() {
+  const router = useRouter();
+  // Real users from the backend (GET /api/profiles/home), shown as "Suggestions".
+  const [suggestions, setSuggestions] = useState<PublicProfile[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        setSuggestions(await getHomeProfiles());
+      } catch (error) {
+        if (axios.isAxiosError(error)) {
+          if (!error.response) {
+            toast.error("Can't reach the server, check your connection.");
+          } else if (error.response.status === 401) {
+            toast.info("Session expired, please log in again.");
+            router.push("/login");
+          } else {
+            toast.error("Couldn't load suggestions, try again later.");
+          }
+        } else {
+          toast.error("Something went wrong.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+    load();
+  }, [router]);
+
   const recommendations = (
     <div className="mt-5 grid grid-cols-2 gap-4">
-      <a href="#" className="grid aspect-square place-items-center rounded-full bg-[#dfe6f8] text-center font-bold text-ink">
+      <Link href="/forums" className="grid aspect-square place-items-center rounded-full bg-[#dfe6f8] text-center font-bold text-ink">
         <span><Icon name="x" className="mx-auto mb-1 h-6 w-6" />UI/UX</span>
-      </a>
-      <a href="#" className="grid aspect-square place-items-center rounded-full bg-[#f2a8b8] text-center font-bold text-ink ring-8 ring-blush">
+      </Link>
+      <Link href="/forums" className="grid aspect-square place-items-center rounded-full bg-[#f2a8b8] text-center font-bold text-ink ring-8 ring-blush">
         <span><Icon name="music" className="mx-auto mb-1 h-6 w-6" />Music</span>
-      </a>
-      <a href="#" className="relative block aspect-square overflow-hidden rounded-full">
+      </Link>
+      <Link href="/forums" className="relative block aspect-square overflow-hidden rounded-full">
         <Scene name="salad" />
         <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-white px-3 py-1 text-sm font-bold text-ink">
           Cooking
         </span>
-      </a>
-      <a href="#" className="grid aspect-square place-items-center rounded-[28px] bg-lilac text-center font-bold text-ink">
+      </Link>
+      <Link href="/forums" className="grid aspect-square place-items-center rounded-[28px] bg-lilac text-center font-bold text-ink">
         <span><Icon name="mountain" className="mx-auto mb-1 h-6 w-6" />Hiking</span>
-      </a>
+      </Link>
     </div>
   );
 
@@ -217,27 +260,37 @@ function RightColumn() {
       <SectionTitle className="mt-1">Stories</SectionTitle>
       <div className="mt-5 grid grid-cols-2 gap-4">
         {stories.slice(0, 2).map((s) => (
-          <a key={s.person.name} href="#" className="relative block h-44 overflow-hidden rounded-3xl border-4" style={{ borderColor: s.ring + "55" }}>
+          <Link key={s.person.name} href={`/profile/${s.person.username}`} className="relative block h-44 overflow-hidden rounded-3xl border-4" style={{ borderColor: s.ring + "55" }}>
             <Scene name={s.scene} />
             <span className="absolute inset-x-2 bottom-2 flex items-center gap-1.5 rounded-full bg-white px-2 py-1 text-[11px] font-bold text-ink">
               <span className="h-4 w-4 shrink-0 rounded-full" style={{ background: s.ring }} />
               <span className="truncate">{s.person.name}</span>
             </span>
-          </a>
+          </Link>
         ))}
       </div>
 
       <SectionTitle className="mt-10">Suggestions</SectionTitle>
       <ul className="mt-5 space-y-4">
-        {suggestions.map((p) => (
-          <li key={p.name} className="flex items-center gap-3">
-            <PersonAvatar person={p} size="md" />
-            <span className="flex-1 font-bold leading-tight text-ink">{p.name.split(" ").map((w) => <span key={w} className="block">{w}</span>)}</span>
+        {suggestions.map((p, i) => (
+          <li key={p.username} className="flex items-center gap-3">
+            <Link href={`/profile/${p.username}`} className="flex min-w-0 flex-1 items-center gap-3 hover:underline">
+              <PersonAvatar
+                person={{ initials: getInitials(p), color: avatarColors[i % avatarColors.length] }}
+                src={p.avatar_url}
+                size="md"
+              />
+              <span className="min-w-0 flex-1 font-bold leading-tight text-ink">
+                <span className="block truncate">{p.first_name}</span>
+                <span className="block truncate">{p.last_name}</span>
+              </span>
+            </Link>
             <Button className="h-11 px-5">Follow</Button>
           </li>
         ))}
       </ul>
-      <a href="#" className="mt-5 inline-block text-sm text-muted hover:text-ink">See all</a>
+      {!loading && suggestions.length === 0 && <p className="mt-5 text-sm text-muted">No one to suggest yet.</p>}
+      <Link href="/friends" className="mt-5 inline-block text-sm text-muted hover:text-ink">See all</Link>
 
       <SectionTitle className="mt-10">Recommendations</SectionTitle>
       {recommendations}

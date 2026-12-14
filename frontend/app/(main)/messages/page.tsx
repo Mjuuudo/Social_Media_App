@@ -77,9 +77,13 @@ function ChatPanel() {
         <Link href="/" aria-label="Back" className="grid h-12 w-12 place-items-center rounded-full border border-ink lg:hidden">
           <Icon name="chevronLeft" />
         </Link>
-        <PersonAvatar person={lena} size="md" showStatus className="lg:[&>span]:hidden" />
+        <Link href={`/profile/${lena.username}`} aria-label={`${lena.name}'s profile`}>
+          <PersonAvatar person={lena} size="md" showStatus className="lg:[&>span]:hidden" />
+        </Link>
         <div className="flex-1">
-          <p className="font-bold text-ink">{lena.name}</p>
+          <Link href={`/profile/${lena.username}`} className="font-bold text-ink hover:underline">
+            {lena.name}
+          </Link>
           <p className="text-xs font-semibold text-online">Online now</p>
         </div>
         <div className="hidden gap-3 lg:flex">
